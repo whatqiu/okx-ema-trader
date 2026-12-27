@@ -193,8 +193,6 @@ def main(path: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else
-                  r"~/Downloads\NTcyMjE4NjE=~2026-10-06~2026-10-12~UTC+8"
-                  r"~76cf99d3614e23eabab16fb27e944bf9_BotsHistory"
-                  r"\欧易交易策略账单__2026-10-06~2026-10-12~UTC+8"
-                  r"~76cf99d3614e23eabab16fb27e944bf9_1.csv"))
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python tools/analyze_bill.py <bill.csv>")
+    sys.exit(main(sys.argv[1]))

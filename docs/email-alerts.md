@@ -1,15 +1,35 @@
-# 一键启动和信号邮件
+# 信号邮件
 
-双击根目录 `start-platform.bat`，自动构建有变化的前端，启动后端并打开浏览器，无需运行 `npm run dev`。首次构建需安装 Node.js。保持启动窗口开启，Ctrl+C 停止。重复启动只打开现有服务。
+平台只会在自动交易扫描识别到入场方向信号时创建邮件提醒。邮件包含币种和方向、信号 K 线时间、发送时间、信号理由以及触发时使用的指标和阈值。信号邮件不是成交回报：受熔断、持仓数、余额或最小下单量限制时，可能有信号但没有成交。
 
-邮件仅在自动交易扫描识别做多或做空信号时发送，包含币种、方向、信号 K 线时间和原因。无信号、启动和行情更新不发邮件。需要在平台开启自动扫描并添加币种；平台关闭时不扫描。受风控或仓位限制而未成交的信号仍提醒，邮件不代表成交。
+平台关闭或自动扫描未运行时不会产生新邮件任务。配置前的历史信号不会补发；邮件发送失败会按队列策略重试。SMTP 接收成功但本地记录前发生中断时，可能重复发送。详细错误记录在 `logs/platform.log`。
 
-本地配置文件：`config/email.local.json`（已忽略，不提交 Git）。参照 `config/email.example.json` 填写：
+## 配置
 
-- `enabled`：填好后设为 `true`。
-- `host`、`port`、`security`：发件邮箱服务商提供的 SMTP 地址、端口、加密方式（`ssl` 或 `starttls`）。
-- `username`：发件邮箱。
-- `password`：SMTP 授权码，仅在本地填写。
-- `recipient`：`recipient@example.com`。
+在本地创建 `config/email.local.json`，参考 `config/email.example.json`。本地文件不应提交到 Git。
 
-配置保存后自动读取，无需重启。相同币种、方向和 K 线只入队一次；失败后 60 秒重试，重启后继续待发任务。SMTP 接收后、本地记录前中断可能造成重复邮件。配置前的历史信号不补发；关闭提醒期间不记录新任务，重新启用后继续已有待发任务。错误和发送记录见 `logs/platform.log`。
+需要填写：
+
+- `enabled`：是否启用提醒
+- `host`、`port`：邮件服务商提供的 SMTP 主机和端口
+- `security`：`ssl` 或 `starttls`
+- `username`、`password`：邮箱账号和 SMTP 授权码
+- `recipient`：收件地址
+
+保存后平台会读取配置，无需重启。请勿把 SMTP 密码写进文档、截图或聊天记录。
+
+## 测试
+
+在项目根目录运行以下命令可预览示例信号，无需网络，也不会发送邮件。
+
+```powershell
+.\.venv\Scripts\python.exe tools/check_email.py
+```
+
+配置完成并启用邮件后，可主动发送一封测试邮件验证 SMTP。此操作不创建交易信号或订单。
+
+```powershell
+.\.venv\Scripts\python.exe tools/check_email.py --send
+```
+
+若 SMTP 已接受邮件但未收到，请检查垃圾箱和服务商投递记录。若认证失败，核对 SMTP 授权码和加密端口。测试成功仅说明 SMTP 接受了邮件，自动提醒仍依赖平台运行和实际信号。
